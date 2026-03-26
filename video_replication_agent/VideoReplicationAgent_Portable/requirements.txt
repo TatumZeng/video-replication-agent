@@ -1,0 +1,26 @@
+# 核心依赖
+torch>=2.0.0
+torchvision>=0.15.0
+opencv-python>=4.8.0
+moviepy>=1.0.3
+yt-dlp>=2023.10.13
+
+# AI模型
+insightface>=0.7.3
+onnxruntime>=1.15.0
+transformers>=4.35.0
+
+# 用户界面
+PyQt6>=6.5.0
+
+# Web服务
+fastapi>=0.104.0
+uvicorn>=0.24.0
+
+# 工具库
+loguru>=0.7.0
+psutil>=5.9.0
+numpy>=1.24.0
+pillow>=10.0.0
+requests>=2.31.0
+python-dotenv>=1.0.0

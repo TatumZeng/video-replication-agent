@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>爆款视频复刻智能体 - 管理面板</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a9cff;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --dark-color: #343a40;
+            --light-color: #f8f9fa;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, var(--dark-color) 0%, #2b2b2b 100%);
+            color: white;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 250px;
+            padding: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+        }
+        
+        .navbar {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            background: white;
+            border-bottom: 2px solid var(--primary-color);
+            font-weight: 600;
+            border-radius: 15px 15px 0 0 !important;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            background: #3a8cff;
+            transform: translateY(-2px);
+        }
+        
+        .table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+        
+        .badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        
+        .progress {
+            height: 10px;
+            border-radius: 5px;
+        }
+        
+        .log-entry {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            padding: 5px 10px;
+            margin: 2px 0;
+            border-radius: 5px;
+            background: #f8f9fa;
+        }
+        
+        .log-error {
+            color: var(--danger-color);
+            background: #ffe6e6;
+        }
+        
+        .log-warning {
+            color: var(--warning-color);
+            background: #fff8e6;
+        }
+        
+        .log-info {
+            color: var(--info-color);
+            background: #e6f7ff;
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="text-center mb-4">
+            <h3><i class="bi bi-camera-reels"></i> 视频复刻</h3>
+            <p class="text-muted">智能体管理面板</p>
+        </div>
+        
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link active text-white" href="#">
+                    <i class="bi bi-speedometer2"></i> 仪表板
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-white" href="#tasks">
+                    <i class="bi bi-list-task"></i> 任务管理
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-white" href="#system">
+                    <i class="bi bi-pc-display"></i> 系统监控
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-white" href="#logs">
+                    <i class="bi bi-journal-text"></i> 日志查看
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-white" href="#settings">
+                    <i class="bi bi-gear"></i> 系统设置
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-white" href="#api">
+                    <i class="bi bi-plug"></i> API文档
+                </a>
+            </li>
+        </ul>
+        
+        <div class="mt-5">
+            <div class="card bg-dark border-0">
+                <div class="card-body">
+                    <h6 class="card-title">系统状态</h6>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>CPU:</span>
+                        <span id="cpu-status">--%</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>内存:</span>
+                        <span id="memory-status">--%</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>磁盘:</span>
+                        <span id="disk-status">--%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <!-- 导航栏 -->
+        <nav class="navbar navbar-expand-lg">
+            <div class="container-fluid">
+                <span class="navbar-brand">管理面板</span>
+                <div class="d-flex">
+                    <span class="me-3" id="current-time">--:--:--</span>
+                    <button class="btn btn-outline-primary" onclick="refreshData()">
+                        <i class="bi bi-arrow-clockwise"></i> 刷新
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 统计卡片 -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-icon text-primary">
+                        <i class="bi bi-play-circle"></i>
+                    </div>
+                    <div class="stat-value" id="running-tasks">0</div>
+                    <div class="stat-label">运行中任务</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-icon text-success">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                    <div class="stat-value" id="completed-tasks">0</div>
+                    <div class="stat-label">已完成任务</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-icon text-danger">
+                        <i class="bi bi-x-circle"></i>
+                    </div>
+                    <div class="stat-value" id="failed-tasks">0</div>
+                    <div class="stat-label">失败任务</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-icon text-info">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                    <div class="stat-value" id="success-rate">0%</div>
+                    <div class="stat-label">成功率</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-bar-chart"></i> 系统资源使用情况
+                    </div>
+                    <div class="card-body">
+                        <canvas id="resourceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-pie-chart"></i> 任务分布
+                    </div>
+                    <div class="card-body">
+                        <canvas id="taskChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 运行中任务 -->
+        <div class="card" id="tasks">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-task"></i> 运行中任务</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="showAllTasks()">
+                    查看全部
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>任务ID</th>
+                                <th>类型</th>
+                                <th>进度</th>
+                                <th>开始时间</th>
+                                <th>已运行</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="running-tasks-table">
+                            <!-- 动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近日志 -->
+        <div class="card" id="logs">
+            <div class="card-header">
+                <i class="bi bi-journal-text"></i> 最近日志
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-primary active" onclick="filterLogs('all')">全部</button>
+                        <button type="button" class="btn btn-outline-danger" onclick="filterLogs('error')">错误</button>
+                        <button type="button" class="btn btn-outline-warning" onclick="filterLogs('warning')">警告</button>
+                        <button type="button" class="btn btn-outline-info" onclick="filterLogs('info')">信息</button>
+                    </div>
+                </div>
+                <div id="log-container" style="max-height: 300px; overflow-y: auto;">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 快速操作 -->
+        <div class="card" id="quick-actions">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> 快速操作
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-primary w-100" onclick="startNewTask()">
+                            <i class="bi bi-plus-circle"></i> 新建任务
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-success w-100" onclick="clearCompletedTasks()">
+                            <i class="bi bi-trash"></i> 清理已完成
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-warning w-100" onclick="exportLogs()">
+                            <i class="bi bi-download"></i> 导出日志
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-danger w-100" onclick="restartService()">
+                            <i class="bi bi-arrow-repeat"></i> 重启服务
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 刷新按钮 -->
+    <button class="btn btn-primary refresh-btn rounded-circle" onclick="refreshData()" style="width: 60px; height: 60px;">
+        <i class="bi bi-arrow-clockwise"></i>
+    </button>
+
+    <script>
+        // 全局变量
+        let resourceChart = null;
+        let taskChart = null;
+        let autoRefresh = true;
+        let refreshInterval = 5000; // 5秒
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTime();
+            loadData();
+            startAutoRefresh();
+            
+            // 初始化图表
+            initCharts();
+        });
+
+        // 更新时间
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('zh-CN');
+            document.getElementById('current-time').textContent = timeStr;
+        }
+
+        // 加载数据
+        async function loadData() {
+            try {
+                const response = await fetch('/admin/api/monitoring');
+                const data = await response.json();
+                
+                updateDashboard(data);
+                updateCharts(data);
+                updateTables(data);
+                updateLogs(data);
+                
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+
+        // 更新仪表板
+        function updateDashboard(data) {
+            // 系统状态
+            if (data.system && data.system.current) {
+                const sys = data.system.current;
+                document.getElementById('cpu-status').textContent = `${sys.cpu_percent.toFixed(1)}%`;
+                document.getElementById('memory-status').textContent = `${sys.memory_percent.toFixed(1)}%`;
+                document.getElementById('disk-status').textContent = `${sys.disk_usage_percent.toFixed(1)}%`;
+            }
+
+            // 任务统计
+            if (data.tasks && data.tasks.statistics) {
+                const stats = data.tasks.statistics;
+                document.getElementById('running-tasks').textContent = data.tasks.running?.length || 0;
+                document.getElementById('completed-tasks').textContent = stats.completed_tasks || 0;
+                document.getElementById('failed-tasks').textContent = stats.failed_tasks || 0;
+                
+                const rate = stats.success_rate || 0;
+                document.getElementById('success-rate').textContent = `${(rate * 100).toFixed(1)}%`;
+            }
+        }
+
+        // 初始化图表
+        function initCharts() {
+            // 资源图表
+            const resourceCtx = document.getElementById('resourceChart').getContext('2d');
+            resourceChart = new Chart(resourceCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'CPU使用率',
+                            data: [],
+                            borderColor: '#4a9cff',
+                            backgroundColor: 'rgba(74, 156, 255, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: '内存使用率',
+                            data: [],
+                            borderColor: '#28a745',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '使用率 (%)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 任务图表
+            const taskCtx = document.getElementById('taskChart').getContext('2d');
+            taskChart = new Chart(taskCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['运行中', '已完成', '失败'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: [
+                            '#4a9cff',
+                            '#28a745',
+                            '#dc3545'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新图表
+        function updateCharts(data) {
+            if (!data.system || !data.tasks) return;
+
+            // 更新资源图表
+            const sys = data.system.current;
+            if (resource

@@ -1,0 +1,299 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release'
+        required: true
+        default: '1.0.0'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        python-version: ['3.8', '3.9', '3.10', '3.11']
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pyinstaller
+        
+    - name: Build executable
+      run: |
+        # Clean previous builds
+        Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
+        Remove-Item *.spec -ErrorAction SilentlyContinue
+        
+        # Build with PyInstaller
+        pyinstaller --onefile `
+          --name VideoReplicationAgent `
+          --clean `
+          --noconfirm `
+          --add-data "src;src" `
+          --add-data "config.py;." `
+          --add-data "config_loader.py;." `
+          --add-data "README.md;." `
+          --add-data "USER_GUIDE.md;." `
+          --add-data "LAUNCH_GUIDE.md;." `
+          --hidden-import torch `
+          --hidden-import torchvision `
+          --hidden-import opencv_python `
+          --hidden-import moviepy `
+          --hidden-import insightface `
+          --hidden-import transformers `
+          --hidden-import PyQt6 `
+          --hidden-import fastapi `
+          --hidden-import uvicorn `
+          --hidden-import loguru `
+          --hidden-import psutil `
+          --hidden-import yt_dlp `
+          run.py
+        
+    - name: Create complete package
+      run: |
+        $version = ${{ github.ref_name }}
+        if (-not $version) { $version = "1.0.0" }
+        
+        # Create package directory
+        $packageName = "VideoReplicationAgent_Complete_v$version"
+        $packageDir = "dist\$packageName"
+        New-Item -ItemType Directory -Force -Path $packageDir
+        
+        # Copy executable
+        Copy-Item "dist\VideoReplicationAgent.exe" -Destination "$packageDir\VideoReplicationAgent.exe"
+        
+        # Copy documentation
+        $docs = @("README.md", "USER_GUIDE.md", "LAUNCH_GUIDE.md", "QUICK_START.md", "INSTALL.md", "PROJECT_SUMMARY.md")
+        foreach ($doc in $docs) {
+            if (Test-Path $doc) {
+                Copy-Item $doc -Destination $packageDir
+            }
+        }
+        
+        # Copy configuration files
+        Copy-Item "config.py", "config_loader.py", ".env.example" -Destination $packageDir -ErrorAction SilentlyContinue
+        
+        # Create directories
+        @("data", "models", "logs", "temp") | ForEach-Object {
+            New-Item -ItemType Directory -Force -Path "$packageDir\$_"
+        }
+        
+        # Create startup scripts
+        $batContent = @"
+@echo off
+REM 爆款视频复刻智能体 - Windows启动脚本
+REM 版本: $version
+
+echo.
+echo ========================================
+echo   爆款视频复刻智能体 v$version
+echo ========================================
+echo.
+
+cd /d "%~dp0"
+
+if exist "VideoReplicationAgent.exe" (
+    echo 启动应用程序...
+    VideoReplicationAgent.exe %*
+) else (
+    echo 错误: 找不到可执行文件!
+    pause
+    exit /b 1
+)
+
+echo.
+if "%1"=="" pause
+"@
+        
+        Set-Content -Path "$packageDir\start.bat" -Value $batContent -Encoding UTF8
+        
+        # Create version file
+        $versionInfo = @{
+            version = $version
+            build_date = (Get-Date -Format "yyyy-MM-dd HH:mm:ss")
+            build_system = "GitHub Actions"
+            python_version = "${{ matrix.python-version }}"
+        }
+        
+        $versionInfo | ConvertTo-Json | Set-Content -Path "$packageDir\VERSION.json" -Encoding UTF8
+        
+    - name: Create ZIP archive
+      run: |
+        $version = ${{ github.ref_name }}
+        if (-not $version) { $version = "1.0.0" }
+        $packageName = "VideoReplicationAgent_Complete_v$version"
+        
+        Compress-Archive -Path "dist\$packageName\*" -DestinationPath "dist\$packageName.zip" -Force
+        
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: windows-build-${{ matrix.python-version }}
+        path: |
+          dist/VideoReplicationAgent.exe
+          dist/*.zip
+        retention-days: 7
+  
+  build-linux:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.8', '3.9', '3.10', '3.11']
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ffmpeg python3-dev
+        
+    - name: Install Python dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        
+    - name: Run tests
+      run: |
+        python -m pytest tests/ -v
+        
+    - name: Create portable package
+      run: |
+        version="${{ github.ref_name }}"
+        if [ -z "$version" ]; then
+          version="1.0.0"
+        fi
+        
+        package_name="VideoReplicationAgent_Portable_v$version"
+        mkdir -p "dist/$package_name"
+        
+        # Copy source files
+        cp -r src api web_admin utils scripts examples "dist/$package_name/"
+        cp run.py main.py config.py config_loader.py requirements.txt README.md USER_GUIDE.md LAUNCH_GUIDE.md "dist/$package_name/"
+        
+        # Create startup script
+        cat > "dist/$package_name/start.sh" << 'EOF'
+#!/bin/bash
+# 爆款视频复刻智能体 - Linux启动脚本
+
+echo ""
+echo "========================================"
+echo "   爆款视频复刻智能体"
+echo "========================================"
+echo ""
+
+cd "$(dirname "$0")"
+
+# Check Python
+if ! command -v python3 &> /dev/null; then
+    echo "错误: 未找到Python3!"
+    echo "请安装Python 3.8或更高版本"
+    exit 1
+fi
+
+# Install dependencies if needed
+if [ ! -f "requirements_installed.flag" ]; then
+    echo "首次运行，安装依赖..."
+    python3 -m pip install --upgrade pip
+    python3 -m pip install -r requirements.txt
+    touch "requirements_installed.flag"
+    echo "依赖安装完成!"
+fi
+
+# Run application
+echo ""
+echo "启动应用程序..."
+echo ""
+python3 run.py "$@"
+EOF
+        
+        chmod +x "dist/$package_name/start.sh"
+        
+        # Create directories
+        mkdir -p "dist/$package_name"/{data,models,logs,temp}
+        
+        # Create version file
+        cat > "dist/$package_name/VERSION.json" << EOF
+{
+  "version": "$version",
+  "build_date": "$(date -Iseconds)",
+  "build_system": "GitHub Actions",
+  "python_version": "${{ matrix.python-version }}"
+}
+EOF
+        
+        # Create ZIP archive
+        cd "dist" && zip -r "$package_name.zip" "$package_name"
+        
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: linux-build-${{ matrix.python-version }}
+        path: dist/*.zip
+        retention-days: 7
+  
+  create-release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          windows-build-3.11/dist/*.exe
+          windows-build-3.11/dist/*.zip
+          linux-build-3.11/dist/*.zip
+        generate_release_notes: true
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  
+  docker-build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      
+    - name: Login to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
+        
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        push: true
+        tags: |
+          openclaw/video-replication-agent:latest
+          openclaw/video-replication-agent:${{ github.ref_name }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
